@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【Microbit電路板】</title>
+    <style>
+        /* ==========================================================================
+           1. 視覺風格與美學設定 (設計師配色與全域設定)
+           核心風格：科技未來感 (Cyber-Tech) 融合 Micro:bit 活力橘與 MakeCode 智慧藍
+           ========================================================================== */
+        :root {
+            --bg-dark: #0f172a;       /* 深邃科技底色 */
+            --card-bg: #1e293b;       /* 卡片底色 */
+            --primary: #ff6b35;       /* Micro:bit 經典橘 */
+            --secondary: #007acc;     /* MakeCode 智慧藍 */
+            --success: #10b981;       /* 正確答案綠 */
+            --danger: #ef4444;        /* 錯誤答案紅 */
+            --text-light: #f8fafc;    /* 主文字顏色 */
+            --text-muted: #94a3b8;    /* 次要文字顏色 */
+            --glow: 0 0 15px rgba(255, 107, 53, 0.4);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif, "Microsoft JhengHei", 微軟正黑體;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(255, 107, 53, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(0, 122, 204, 0.15) 0px, transparent 50%);
+            color: var(--text-light);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        /* 響應式容器 */
+        .container {
+            width: 100%;
+            max-width: 650px;
+            background: rgba(30, 41, 59, 0.75);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 107, 53, 0.2);
+            border-radius: 24px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+            transition: all 0.4s ease;
+        }
+
+        /* ==========================================================================
+           2. 介面元件與版面配置
+           ========================================================================== */
+        /* 頁首標題與標籤 */
+        header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            font-size: 2rem;
+            color: var(--text-light);
+            letter-spacing: 2px;
+            text-shadow: 0 2px 10px rgba(255, 107, 53, 0.3);
+            display: inline-block;
+        }
+
+        .tag {
+            display: inline-block;
+            background: linear-gradient(135deg, var(--primary), #ff8c5a);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            margin-top: 8px;
+            box-shadow: var(--glow);
+        }
+
+        /* 進度條與計分板 */
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            margin-bottom: 25px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--secondary), var(--primary));
+            transition: width 0.4s ease;
+        }
+
+        /* 題目卡片 */
+        .question-card {
+            margin-bottom: 25px;
+        }
+
+        .question-text {
+            font-size: 1.35rem;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            font-weight: 600;
+            border-left: 5px solid var(--primary);
+            padding-left: 15px;
+        }
+
+        /* 選項按鈕樣式 */
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .option-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 14px;
+            padding: 16px 20px;
+            font-size: 1.15rem;
+            color: var(--text-light);
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: var(--secondary);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 122, 204, 0.2);
+        }
+
+        .option-btn:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        /* 答題回饋特效狀態 */
+        .option-btn.correct {
+            background: rgba(16, 185, 129, 0.2) !important;
+            border-color: var(--success) !important;
+            color: #22c55e !important;
+            font-weight: bold;
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.3);
+        }
+
+        .option-btn.wrong {
+            background: rgba(239, 68, 68, 0.2) !important;
+            border-color: var(--danger) !important;
+            color: #ef4444 !important;
+            animation: shake 0.4s ease;
+        }
+
+        .option-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+        .option-btn.correct:disabled, .option-btn.wrong:disabled {
+            opacity: 1;
+        }
+
+        /* 解說面板 */
+        .explanation-panel {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px dashed var(--secondary);
+            border-radius: 14px;
+            padding: 20px;
+            margin-top: 20px;
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .explanation-title {
+            color: #38bdf8;
+            font-weight: bold;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* 功能按鈕 */
+        .action-btn {
+            display: block;
+            width: 100%;
+            background: linear-gradient(135deg, #ff6b35, #e0531c);
+            color: white;
+            border: none;
+            border-radius: 14px;
+            padding: 16px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 25px;
+            box-shadow: var(--glow);
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(255, 107, 53, 0.6);
+            filter: brightness(1.1);
+        }
+
+        /* 結算畫面 */
+        .result-screen {
+            text-align: center;
+            display: none;
+            animation: scaleUp 0.5s ease forwards;
+        }
+
+        .score-display {
+            font-size: 4rem;
+            font-weight: 800;
+            color: var(--primary);
+            text-shadow: var(--glow);
+            margin: 20px 0;
+        }
+
+        .comment-box {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            border-radius: 14px;
+            font-size: 1.2rem;
+            line-height: 1.6;
+            margin-bottom: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* ==========================================================================
+           3. 動態特效 (Animations)
+           ========================================================================== */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes scaleUp {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* RWD 手機版微調 */
+        @media (max-width: 480px) {
+            .container { padding: 20px; }
+            h1 { font-size: 1.6rem; }
+            .question-text { font-size: 1.15rem; }
+            .option-btn { font-size: 1rem; padding: 14px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- 遊戲進行畫面 -->
+        <div id="quiz-screen">
+            <header>
+                <h1>【Microbit電路板】</h1><br>
+                <span class="tag">【makecode程式】</span>
+            </header>
+
+            <div class="status-bar">
+                <span id="progress-text">第 1 / 15 題</span>
+                <span id="score-text">分數: 0</span>
+            </div>
+
+            <div class="progress-container">
+                <div class="progress-bar" id="progress-bar"></div>
+            </div>
+
+            <div class="question-card">
+                <div class="question-text" id="question-text">載入中...</div>
+                <div class="options-container" id="options-container">
+                    <!-- 選項將由 JS 自動生成 -->
+                </div>
+            </div>
+
+            <div class="explanation-panel" id="explanation-panel">
+                <div class="explanation-title">💡 知識線索與解說：</div>
+                <div id="explanation-text">這裡會顯示詳盡的解答說明。</div>
+            </div>
+
+            <button class="action-btn" id="next-btn" style="display: none;">下一個挑戰 ➔</button>
+        </div>
+
+        <!-- 結算評語畫面 -->
+        <div id="result-screen" class="result-screen">
+            <header>
+                <h1>挑戰結束！</h1>
+                <br><span class="tag">最終成果報告</span>
+            </header>
+            
+            <div class="score-display" id="final-score">0 <span style="font-size: 1.5rem; color: var(--text-light);">分</span></div>
+            
+            <div class="comment-box" id="comment-box">
+                評語讀取中...
+            </div>
+
+            <button class="action-btn" onclick="initQuiz()">🔄 重新挑戰</button>
+        </div>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           4. 題庫資料格式與陣列
+           【提示】若要更換或新增題目，只需修改以下 easyQuestions 與 hardQuestions 陣列。
+           出題規則：正確答案固定放在選項陣列 o 的第 0 個位置，執行時系統會自動洗牌。
+           ========================================================================== */
+        
+        // 基礎題庫 (Easy Questions) - 系統會隨機抽取 10 題
+        const easyQuestions = [
+            {
+                q: "Micro:bit 螢幕表面是由多少顆 LED 燈組成的？",
+                o: ["25顆 (5x5排列)", "16顆 (4x4排列)", "30顆 (5x6排列)"],
+                a: 0,
+                e: "Micro:bit 內建的 LED 螢幕為 5x5 的矩陣，總共有 25 顆發光二極體，可以用來顯示文字、數字或圖案。"
+            },
+            {
+                q: "在 MakeCode 程式中，哪一個積木內放的程式碼「只會在網頁/板子剛啟動時執行一次」？",
+                o: ["當啟動時 (on start)", "重複無限次 (forever)", "當按鈕 A 被按下"],
+                a: 0,
+                e: "「當啟動時」積木內建的指令只會在 Micro:bit 開機或重設時執行唯一一次，適合用來初始化變數。 "
+            },
+            {
+                q: "如果想讓 Micro:bit 的畫面不斷重複閃爍或更新，應該將積木放入哪裡？",
+                o: ["重複無限次 (forever)", "當啟動時 (on start)", "當震動"],
+                a: 0,
+                e: "「重複無限次」是一個無窮迴圈，只要板子有電，裡面的程式就會由上而下不斷地循環執行。"
+            },
+            {
+                q: "Micro:bit 電路板正面，最醒目的兩個實體輸入按鈕名稱分別為什麼？",
+                o: ["按鈕 A 與按鈕 B", "按鈕 1 與按鈕 2", "按鈕 X 與按鈕 Y"],
+                a: 0,
+                e: "Micro:bit 正面兩側有兩個實體按鈕，分別明確標示為 A 與 B，是實作互動控制最常用的輸入裝置。"
+            },
+            {
+                q: "在 MakeCode 中，如果想在螢幕上顯示數字，最適合使用下列哪一個積木？",
+                o: ["顯示數字 (show number)", "顯示字串 (show string)", "顯示圖示 (show icon)"],
+                a: 0,
+                e: "「顯示數字」專門用來處理數值，如果數字大於個位數，螢幕會自動產生跑馬燈滾動效果。"
+            },
+            {
+                q: "Micro:bit 的邏輯判斷積木（例如：如果...那麼），在 MakeCode 預設分類中通常是什麼顏色的？",
+                o: ["綠色 / 藍綠色", "紅色", "紫色"],
+                a: 0,
+                e: "MakeCode 為了方便辨識，將「邏輯 (Logic)」分類設計為綠色/藍綠色，包含條件判斷與比較運算子。"
+            },
+            {
+                q: "若想利用 Micro:bit 播放簡單的旋律或音效，應該在積木專區挑選哪一個類別？",
+                o: ["音樂 (Music)", "輸入 (Input)", "基本 (Basic)"],
+                a: 0,
+                e: "「音樂」類別中包含豐富的樂音、音調高低調整以及預設歌曲，可用於蜂鳴器或耳機輸出。"
+            },
+            {
+                q: "Micro:bit 板子底部的金屬金手指排針（標註有 0, 1, 2 等數字），主要功能是什麼？",
+                o: ["連接外部電子元件 (如感測器、馬達)", "純粹裝飾線條", "增強散熱效率"],
+                a: 0,
+                e: "這些排針是 GPIO（通用輸入輸出腳位），讓我們能透過鱷魚夾將外接的感測器、LED 燈或馬達連接到 Micro:bit上。"
+            },
+            {
+                q: "想要在螢幕上快速顯示一顆愛心圖案，最快的方法是使用什麼積木？",
+                o: ["顯示圖示 (show icon)", "顯示字串 (show string)", "清除螢幕"],
+                a: 0,
+                e: "「顯示圖示」積木內建了數十種常用圖案（如愛心、笑臉、長頸鹿等），不需自己逐顆點亮 LED。"
+            },
+            {
+                q: "若想做出「搖晃 Micro:bit 就能計步」的效果，應該使用哪一類的事件積木？",
+                o: ["輸入 -> 當震動 (on shake)", "基本 -> 顯示字串", "引腳 -> 當引腳按下"],
+                a: 0,
+                e: "Micro:bit 內建加速度計，可以偵測晃動、傾斜等動態。「當震動」積木就是專門用來捕捉搖晃事件的。"
+            },
+            {
+                q: "如何將編寫好的 MakeCode 程式傳輸到實體的 Micro:bit 板子上？",
+                o: ["使用 USB 傳輸線下載並拖曳至 MICROBIT 磁碟", "直接用藍牙對螢幕發射光波", "印出來貼在板子後面"],
+                a: 0,
+                e: "最穩定的方式是透過 Micro USB 線連接電腦，將 MakeCode 編譯出的 .hex 檔像存檔案一樣拖進 MICROBIT 磁碟中。"
+            },
+            {
+                q: "Micro:bit V2 版本的正面商標（小標誌）增加了什麼新功能？",
+                o: ["觸控感測功能", "彩色螢幕轉換器", "指紋辨識系統"],
+                a: 0,
+                e: "Micro:bit V2 正面的金色標誌升級為電容式「觸控感測器」，可以當作額外的輸入按鈕來編寫程式。"
+            }
+        ];
+
+        // 進階題庫 (Hard Questions) - 系統會隨機抽取 5 題
+        const hardQuestions = [
+            {
+                q: "想要讓兩片以上的 Micro:bit 板子在不需要網路的情況下互相傳送數據，該用什麼功能？",
+                o: ["廣播 (Radio)", "序列埠 (Serial)", "藍牙網頁配對"],
+                a: 0,
+                e: "「廣播」功能利用了無線電射頻技術，只要將板子設在同一個「群組」，就能在短距離內互相收發文字或數字。"
+            },
+            {
+                q: "在 MakeCode 中建立了一個變數 count，要怎麼讓它每次執行都「加 1」？",
+                o: ["變數 count 改變 1", "設變數 count 為 1", "顯示數字 1"],
+                a: 0,
+                e: "「改變 1」代表在變數原有的數值上進行累加；而「設為 1」則是覆蓋舊值，直接將變數變成 1。"
+            },
+            {
+                q: "Micro:bit 內建的溫度感測功能，其實際運作原理是偵測什麼地方的溫度？",
+                o: ["處理器晶片內部的溫度", "周圍空氣的絕對濕度溫度", "金屬排針的表面溫度"],
+                a: 0,
+                e: "Micro:bit 並沒有獨立的環境溫濕度計，它的溫度數值是透過感測主晶片（CPU）內部的溫度來估算環境溫度的。"
+            },
+            {
+                q: "如果 A 板的廣播群組設為 1 並發送資料，B 板的廣播群組設為 2，B 板能收到資料嗎？",
+                o: ["不能，群組號碼必須相同才能通訊", "可以，因為無線電全頻接收", "只有按下按鈕 B 時才可以"],
+                a: 0,
+                e: "廣播通訊就像收音機頻道，發射端與接收端必須設定成完全相同的「廣播群組（Radio Set Group）」才能接通。"
+            },
+            {
+                q: "在編寫程式時，如果希望「分數達到 10 分時顯示勝利，否則顯示加油」，應使用何種結構？",
+                o: ["條件判斷結構 (If...else)", "重複結構 (Loop)", "順序結構"],
+                a: 0,
+                e: "當程式需要根據某個條件（分數是否滿10分）來決定走不同的路線時，就必須使用「如果...否則 (If...else)」的條件判斷。"
+            },
+            {
+                q: "使用 Micro:bit 內建的「指北針 (電子羅盤)」功能前，為什麼通常需要拿著板子旋轉一圈？",
+                o: ["進行環境磁場校正 (Calibration)", "幫板子充飽電", "讓陀螺儀熱身"],
+                a: 0,
+                e: "電子羅盤容易受到周遭金屬和電子設備干擾，初次執行前系統會要求玩「畫滿螢幕」的遊戲，這其實是在進行磁場校正。"
+            },
+            {
+                q: "想要儲存一個在遊戲過程中會一直變動的數值（例如計時器或生命值），應該使用程式中的什麼概念？",
+                o: ["變數 (Variable)", "函式 (Function)", "字串 (String)"],
+                a: 0,
+                e: "變數就像一個貼有標籤的盒子，裡面存放的資料（數值或文字）可以在程式執行的過程中隨時被讀取、修改或替換。"
+            }
+        ];
+
+        /* ==========================================================================
+           5. 核心功能與 JavaScript 邏輯
+           ========================================================================== */
+        let currentQuiz = []; // 存放當次測驗的 15 題
+        let currentIdx = 0;   // 當前題號
+        let score = 0;        // 當前得分
+        let currentCorrectShuffleIdx = -1; // 洗牌後正確答案的實際位置
+
+        // Fisher-Yates 洗牌演算法
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // 初始化測驗 (隨機抽取 10基礎 + 5進階)
+        function initQuiz() {
+            score = 0;
+            currentIdx = 0;
+            
+            // 隨機打亂基礎題與進階題庫
+            const shuffledEasy = shuffle([...easyQuestions]);
+            const shuffledHard = shuffle([...hardQuestions]);
+            
+            // 抽取前 10 題基礎 + 前 5 題進階
+            const selectedEasy = shuffledEasy.slice(0, 10);
+            const selectedHard = shuffledHard.slice(0, 5);
+            
+            // 組合成 15 題的正式官方測驗 (順序：前10基礎，後5進階)
+            currentQuiz = [...selectedEasy, ...selectedHard];
+
+            // 切換顯示畫面
+            document.getElementById('result-screen').style.display = 'none';
+            document.getElementById('quiz-screen').style.display = 'block';
+            
+            loadQuestion();
+        }
+
+        // 載入當前題目與選項洗牌
+        function loadQuestion() {
+            // 重置介面
+            document.getElementById('next-btn').style.display = 'none';
+            document.getElementById('explanation-panel').style.display = 'none';
+            
+            // 更新進度與分數
+            document.getElementById('progress-text').innerText = `第 ${currentIdx + 1} / 15 題`;
+            document.getElementById('score-text').innerText = `分數: ${score}`;
+            const progressPercent = ((currentIdx) / 15) * 100;
+            document.getElementById('progress-bar').style.width = `${progressPercent}%`;
+
+            const qData = currentQuiz[currentIdx];
+            document.getElementById('question-text').innerText = `${currentIdx >= 10 ? '【進階挑戰】' : '【基礎觀念】'}${qData.q}`;
+
+            // 選項洗牌防作弊
+            const originalOptions = [...qData.o];
+            const correctText = originalOptions[qData.a]; // 取得標準答案的文字
+            
+            // 將選項打亂
+            const shuffledOptions = shuffle([...originalOptions]);
+            // 重新定位正確答案在洗牌後的索引位置
+            currentCorrectShuffleIdx = shuffledOptions.indexOf(correctText);
+
+            // 渲染選項按鈕
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+            
+            shuffledOptions.forEach((optionText, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                // 顯示 A, B, C 前綴
+                const prefix = String.fromCharCode(65 + index); // 65 = 'A'
+                btn.innerText = `${prefix}. ${optionText}`;
+                btn.onclick = () => checkAnswer(index, btn);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        // 檢查答案與凍結機制
+        function checkAnswer(selectedIndex, clickedBtn) {
+            const allBtns = document.querySelectorAll('.option-btn');
+            
+            // 凍結所有選項，防止重複點擊
+            allBtns.forEach(btn => btn.disabled = true);
+
+            const qData = currentQuiz[currentIdx];
+            const isCorrect = (selectedIndex === currentCorrectShuffleIdx);
+
+            if (isCorrect) {
+                score += 10;
+                clickedBtn.classList.add('correct');
+            } else {
+                clickedBtn.classList.add('wrong');
+                // 玩家選錯時，自動亮出正確答案的位置
+                allBtns[currentCorrectShuffleIdx].classList.add('correct');
+            }
+
+            // 更新即時分數
+            document.getElementById('score-text').innerText = `分數: ${score}`;
+
+            // 秀出解說面板與洗牌後的正確英文字母
+            const correctLetter = String.fromCharCode(65 + currentCorrectShuffleIdx);
+            document.getElementById('explanation-text').innerHTML = `<strong>正確答案是 (${correctLetter})</strong><br><br>${qData.e}`;
+            document.getElementById('explanation-panel').style.display = 'block';
+
+            // 顯示下一步按鈕
+            const nextBtn = document.getElementById('next-btn');
+            if (currentIdx === 14) {
+                nextBtn.innerText = "查看結算成果 ➔";
+            } else {
+                nextBtn.innerText = "下一個挑戰 ➔";
+            }
+            nextBtn.style.display = 'block';
+        }
+
+        // 下一題或進入結算
+        document.getElementById('next-btn').onclick = function() {
+            currentIdx++;
+            if (currentIdx < 15) {
+                loadQuestion();
+            } else {
+                showResult();
+            }
+        };
+
+        // 顯示結算畫面與評語級距
+        function showResult() {
+            document.getElementById('progress-bar').style.width = `100%`;
+            document.getElementById('quiz-screen').style.display = 'none';
+            document.getElementById('result-screen').style.display = 'block';
+
+            document.getElementById('final-score').innerText = score;
+
+            const commentBox = document.getElementById('comment-box');
+            
+            // 評語級距邏輯判斷
+            if (score >= 130) {
+                commentBox.innerHTML = `🌟 <strong>完美破案！你已經掌握大部分觀念。</strong><br><span style="font-size:0.95rem; color:var(--text-muted);">你對 Micro:bit 的硬體架構與 MakeCode 的邏輯積木瞭如指掌，具備了獨立開發創客專案的強大實力！</span>`;
+            } else if (score >= 90 && score <= 120) {
+                commentBox.innerHTML = `👍 <strong>表現不錯！再複習幾個觀念，就能更穩。</strong><br><span style="font-size:0.95rem; color:var(--text-muted);">你已經建立起很棒的程式思維，部分進階題目只要再仔細推敲，絕對有機會衝向滿分！</span>`;
+            } else {
+                commentBox.innerHTML = `🔍 <strong>線索還有點混亂，重新挑戰一次，下一輪就能抓到關鍵重點。</strong><br><span style="font-size:0.95rem; color:var(--text-muted);">別氣餒！程式邏輯是需要累積的。仔細閱讀每題的「知識線索」，再挑戰一輪吧！</span>`;
+            }
+        }
+
+        // 網頁載入完成後自動啟動
+        window.onload = initQuiz;
+    </script>
+</body>
+</html>
